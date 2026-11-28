@@ -55,6 +55,19 @@ class Vue
 
         unset($current_uri[0]);
 
+        // Security: reject path traversal in the attacker-controlled URI segments.
+        // They are concatenated into a filesystem path below, so a ".." or a path
+        // separator would let the request escape the intended vue directories.
+        foreach ($current_uri as $segment) {
+            if (!is_string($segment)
+                || strpos($segment, '..') !== false
+                || strpos($segment, '/') !== false
+                || strpos($segment, chr(92)) !== false
+                || strpos($segment, chr(0)) !== false) {
+                return ['Vue File not found.', 404];
+            }
+        }
+
         // Loop through the paths
         foreach ($this->paths as $file) {
             // Check if the file is a directory
